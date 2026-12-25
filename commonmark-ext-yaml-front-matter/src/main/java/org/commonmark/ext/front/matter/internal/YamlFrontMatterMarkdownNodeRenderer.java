@@ -1,6 +1,7 @@
 package org.commonmark.ext.front.matter.internal;
 
 import java.util.List;
+import java.util.regex.Pattern;
 import org.commonmark.ext.front.matter.YamlFrontMatterNode;
 import org.commonmark.ext.front.matter.YamlFrontMatterRawContent;
 import org.commonmark.node.Node;
@@ -8,6 +9,10 @@ import org.commonmark.renderer.markdown.MarkdownNodeRendererContext;
 import org.commonmark.renderer.markdown.MarkdownWriter;
 
 public class YamlFrontMatterMarkdownNodeRenderer extends YamlFrontMatterNodeRenderer {
+    // A line that YamlSubsetParser would read as a new key if it was indented by 2 spaces
+    private static final Pattern REGEX_KEY_LINE =
+            Pattern.compile("^ ?[A-Za-z0-9._-]+:", Pattern.MULTILINE);
+
     private final MarkdownWriter writer;
 
     public YamlFrontMatterMarkdownNodeRenderer(MarkdownNodeRendererContext context) {
@@ -42,7 +47,7 @@ public class YamlFrontMatterMarkdownNodeRenderer extends YamlFrontMatterNodeRend
         } else if (values.size() == 1) {
             var value = values.get(0);
             if (value.contains("\n")) {
-                renderMultiLineValue(node.getKey(), value.split("\n"));
+                renderMultiLineValue(node.getKey(), value);
             } else {
                 renderSingleValue(node.getKey(), value);
             }
@@ -61,11 +66,14 @@ public class YamlFrontMatterMarkdownNodeRenderer extends YamlFrontMatterNodeRend
         writer.line();
     }
 
-    private void renderMultiLineValue(String key, String[] lines) {
+    private void renderMultiLineValue(String key, String value) {
+        // Keys can be indented by up to 3 spaces. Use the same indent for the whole block, because
+        // in YAML the first line determines the indentation of the block.
+        var indent = REGEX_KEY_LINE.matcher(value).find() ? "    " : "  ";
         writer.raw(key + ": |");
         writer.line();
-        for (var line : lines) {
-            writer.raw("  " + line);
+        for (var line : value.split("\n")) {
+            writer.raw(indent + line);
             writer.line();
         }
     }

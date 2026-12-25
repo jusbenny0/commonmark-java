@@ -48,6 +48,13 @@ public class YamlFrontMatterMarkdownRendererDataTest
     }
 
     @Test
+    public void testRoundTripLiteralBlockWithKeyLikeLine() {
+        // With an indent of less than 4 spaces, "note:" would be parsed as a new key
+        assertRoundTrip(
+                "---\ndescription: |\n    Usage\n    note: keep this\n    - item\nother: value\n---\n\nMarkdown content\n");
+    }
+
+    @Test
     public void testRoundTripSingleQuotedValue() {
         assertRoundTrip("---\nkey: 'value with ''single quotes'''\n---\n\nMarkdown content\n");
     }
@@ -90,6 +97,16 @@ public class YamlFrontMatterMarkdownRendererDataTest
                         List.of(new YamlFrontMatterNode("title", List.of("My Document"))));
 
         assertRenderedEquals(doc, "---\ntitle: My Document\n---\n\nMarkdown content\n");
+    }
+
+    @Test
+    public void testLiteralBlockWithIndentedKeyLikeLine() {
+        var doc =
+                buildDocumentWithFrontMatter(
+                        List.of(new YamlFrontMatterNode("key", List.of("first\n note: second"))));
+
+        assertRenderedEquals(
+                doc, "---\nkey: |\n    first\n     note: second\n---\n\nMarkdown content\n");
     }
 
     // ===== Quoting tests (values needing special treatment) =====
